@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx remotion render src/index.ts OddsideGiantHook out/oddside.mp4
+      - run: npx remotion render src/index.ts OddsideGiantHook out/oddside.mp4 --gl=angle
       - uses: actions/upload-artifact@v4
         with:
           name: oddside-video
