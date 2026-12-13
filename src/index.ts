@@ -1,4 +1,4 @@
-import { registerRoot } from "remotion";
-import { RemotionRoot } from "./Root";
+import {registerRoot} from 'remotion';
+import {Root} from './Oddside120';
 
-registerRoot(RemotionRoot);
+registerRoot(Root);
