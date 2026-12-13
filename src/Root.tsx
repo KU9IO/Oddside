@@ -10,7 +10,7 @@ import {
 } from "remotion";
 
 const FPS = 30;
-const DURATION = 150; // 5 seconds
+const DURATION = 3600; // 120 seconds at 30 fps
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const clamp = {
@@ -24,10 +24,11 @@ const Part: React.FC<{
   size: Vec3;
   color: string;
   rotation?: Vec3;
-}> = ({ position, size, color, rotation = [0, 0, 0] }) => (
+  opacity?: number;
+}> = ({ position, size, color, rotation = [0, 0, 0], opacity = 1 }) => (
   <mesh position={position} rotation={rotation} castShadow receiveShadow>
     <boxGeometry args={size} />
-    <meshStandardMaterial color={color} roughness={0.86} />
+    <meshStandardMaterial color={color} roughness={0.86} transparent={opacity < 1} opacity={opacity} />
   </mesh>
 );
 
@@ -79,10 +80,11 @@ const Pine: React.FC<{ x: number; z: number; scale?: number }> = ({ x, z, scale 
 );
 
 const Avatar: React.FC<{ frame: number }> = ({ frame }) => {
-  const wave = interpolate(frame, [0, 16, 34, 52], [0, -2.05, -1.35, -2.0], clamp);
+  const wave = interpolate(frame, [0, 420, 760, 1080, 1520], [0, 0, -1.9, -0.25, -1.4], clamp);
+  const walk = interpolate(frame, [0, 700, 1500, 2050, 2700, 3150, 3600], [0, 0, 0.6, 1.2, 0.25, 0, 0], clamp);
   const nervous = Math.sin(frame / 5) * 0.035;
   return (
-    <group position={[-2.05, 0, 1.15]}>
+    <group position={[-2.05 + walk, 0, 1.15]}>
       {/* square legs and shoes */}
       <Part position={[-0.28, 0.19, 0]} size={[0.43, 0.34, 0.55]} color="#382f38" />
       <Part position={[0.28, 0.19, 0]} size={[0.43, 0.34, 0.55]} color="#382f38" />
@@ -113,10 +115,11 @@ const Avatar: React.FC<{ frame: number }> = ({ frame }) => {
 };
 
 const Puppy: React.FC<{ frame: number }> = ({ frame }) => {
-  const hop = frame < 55 ? Math.abs(Math.sin(frame / 4)) * 0.11 : 0;
-  const tailWag = Math.sin(frame / 3) * 0.42;
+  const hop = frame < 3000 ? Math.abs(Math.sin(frame / 27)) * 0.1 : 0;
+  const tailWag = Math.sin(frame / 8) * 0.42;
+  const run = interpolate(frame, [0, 720, 1250, 1780, 2350, 2900, 3300, 3600], [0, 0, 0.65, 1.35, 1.35, 0.2, 0, 0], clamp);
   return (
-    <group position={[-0.93, hop, 1.2]}>
+    <group position={[-0.93 + run, hop, 1.2]}>
       {/* rounded body, legs, floppy ears, muzzle and collar */}
       <Round position={[0, 0.55, 0]} size={[0.7, 0.43, 0.43]} color="#e8bd83" segments={16} />
       <Round position={[0.43, 0.86, 0.1]} size={[0.43, 0.42, 0.4]} color="#f0d4a4" segments={16} />
@@ -135,8 +138,8 @@ const Puppy: React.FC<{ frame: number }> = ({ frame }) => {
 };
 
 const SkeletonConductor: React.FC<{ frame: number }> = ({ frame }) => {
-  const reveal = interpolate(frame, [70, 106, 132], [0, 0.5, 1], clamp);
-  const batonAngle = interpolate(frame, [105, 128, 150], [-0.5, 0.65, -0.25], clamp);
+  const reveal = interpolate(frame, [980, 1320, 1660, 2680, 3100, 3300], [0, 0.45, 1, 1, 0.4, 0], clamp);
+  const batonAngle = interpolate(frame, [1500, 1900, 2260, 2520, 2800], [-0.5, 0.65, -0.25, 1.0, -0.5], clamp);
   return (
     <group position={[1.55, 0, -5.0]} scale={[reveal, reveal, reveal]}>
       {/* black conductor coat */}
@@ -179,9 +182,11 @@ const SkeletonConductor: React.FC<{ frame: number }> = ({ frame }) => {
 };
 
 const RedDoor: React.FC<{ frame: number }> = ({ frame }) => {
-  const open = interpolate(frame, [0, 70, 104, 135], [0, 0, 0.62, 1.15], clamp);
+  const open = interpolate(frame, [0, 950, 1380, 2140, 2700, 3100, 3300, 3600], [0, 0, 0.5, 1.15, 1.15, 0.6, 0, 0], clamp);
+  const mouthReveal = interpolate(frame, [0, 900, 1320, 2360, 2950, 3200], [0, 0, 1, 1, 1, 0], clamp);
+  const doorVisibility = interpolate(frame, [0, 3100, 3320, 3600], [1, 1, 0, 0], clamp);
   return (
-    <group position={[1.35, 0, -3.35]}>
+    <group position={[1.35, 0, -3.35]} scale={[1, doorVisibility, 1]}>
       {/* painted stone arch and wooden trim */}
       <Part position={[0, 3.0, -0.1]} size={[4.25, 6.25, 0.5]} color="#d8c6a7" />
       <Part position={[-1.86, 3.0, 0.2]} size={[0.34, 5.9, 0.34]} color="#84634c" />
@@ -200,17 +205,17 @@ const RedDoor: React.FC<{ frame: number }> = ({ frame }) => {
         </mesh>
         <Round position={[1.62, 4.32, 0.29]} size={[0.12, 0.12, 0.08]} color="#e3b748" />
         {/* toothy mouth painted into the door */}
-        <Part position={[1.62, 2.68, 0.25]} size={[2.12, 1.15, 0.09]} color="#11111a" />
+        <Part position={[1.62, 2.68, 0.25]} size={[2.12, 1.15, 0.09]} color="#11111a" opacity={mouthReveal} />
         {[-0.78, -0.39, 0, 0.39, 0.78].map((dx, i) => (
           <mesh key={`top-tooth-${i}`} position={[1.62 + dx, 3.13, 0.33]} rotation={[0, 0, Math.PI]}>
             <coneGeometry args={[0.2, 0.42, 3]} />
-            <meshStandardMaterial color="#fff5d8" roughness={0.5} />
+            <meshStandardMaterial color="#fff5d8" roughness={0.5} transparent opacity={mouthReveal} />
           </mesh>
         ))}
         {[-0.78, -0.39, 0, 0.39, 0.78].map((dx, i) => (
           <mesh key={`bottom-tooth-${i}`} position={[1.62 + dx, 2.23, 0.33]}>
             <coneGeometry args={[0.2, 0.42, 3]} />
-            <meshStandardMaterial color="#fff5d8" roughness={0.5} />
+            <meshStandardMaterial color="#fff5d8" roughness={0.5} transparent opacity={mouthReveal} />
           </mesh>
         ))}
         <mesh position={[3.0, 2.8, 0.3]}>
@@ -224,7 +229,7 @@ const RedDoor: React.FC<{ frame: number }> = ({ frame }) => {
 
 const CameraMove: React.FC<{ frame: number }> = ({ frame }) => {
   const camera = useThree((state) => state.camera);
-  const t = interpolate(frame, [0, 70, 150], [0, 0.45, 1], clamp);
+  const t = interpolate(frame, [0, 1050, 1680, 2350, 2900, 3600], [0, 0.2, 1, 1, 0.35, 0], clamp);
   camera.position.set(0, 7.2 - 2.3 * t, 21 - 3.5 * t);
   camera.lookAt(0, 3.8 + 0.45 * t, 0);
   camera.updateProjectionMatrix();
@@ -232,7 +237,8 @@ const CameraMove: React.FC<{ frame: number }> = ({ frame }) => {
 };
 
 const World: React.FC<{ frame: number }> = ({ frame }) => {
-  const darkness = interpolate(frame, [0, 80, 115, 150], [0, 0, 0.18, 0.52], clamp);
+  const darkness = interpolate(frame, [0, 1150, 1680, 2780, 3250, 3600], [0, 0, 0.55, 0.68, 0.1, 0], clamp);
+  const strings = interpolate(frame, [0, 620, 1040, 2700, 3200, 3600], [0, 0, 1, 1, 0, 0], clamp);
   return (
     <ThreeCanvas
       width={WIDTH}
@@ -274,7 +280,7 @@ const World: React.FC<{ frame: number }> = ({ frame }) => {
       {/* cobbled town square */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0]} receiveShadow>
         <planeGeometry args={[60, 60]} />
-        <meshStandardMaterial color={frame > 112 ? "#737b79" : "#c8b99e"} roughness={1} />
+        <meshStandardMaterial color={frame > 1680 && frame < 3200 ? "#737b79" : "#c8b99e"} roughness={1} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.07, 1.0]}>
         <planeGeometry args={[4.6, 20]} />
@@ -290,9 +296,9 @@ const World: React.FC<{ frame: number }> = ({ frame }) => {
       <Pine x={4.2} z={-5.5} scale={1.25} />
       <Pine x={7.8} z={-5.2} scale={1.5} />
       {/* long red strings pull taut across the sky during the reveal */}
-      <Part position={[-2.8, 8.1, -8]} size={[11, 0.035, 0.035]} color="#d92838" rotation={[0, 0, -0.19]} />
-      <Part position={[2.6, 8.8, -8.1]} size={[9, 0.035, 0.035]} color="#e63345" rotation={[0, 0, 0.16]} />
-      <Part position={[0, 9.5, -8.2]} size={[8, 0.035, 0.035]} color="#c81f35" rotation={[0, 0, -0.11]} />
+      <Part position={[-2.8, 8.1, -8]} size={[11, 0.035, 0.035]} color="#d92838" rotation={[0, 0, -0.19]} opacity={strings} />
+      <Part position={[2.6, 8.8, -8.1]} size={[9, 0.035, 0.035]} color="#e63345" rotation={[0, 0, 0.16]} opacity={strings} />
+      <Part position={[0, 9.5, -8.2]} size={[8, 0.035, 0.035]} color="#c81f35" rotation={[0, 0, -0.11]} opacity={strings} />
       <RedDoor frame={frame} />
       <SkeletonConductor frame={frame} />
       <Puppy frame={frame} />
@@ -308,13 +314,12 @@ const World: React.FC<{ frame: number }> = ({ frame }) => {
 
 const Caption: React.FC = () => {
   const frame = useCurrentFrame();
-  const words = ["THE", "PUPPY", "BARKED.", "THE", "RED", "DOOR...", "ANSWERED."];
-  const starts = [0, 20, 40, 60, 76, 92, 112];
-  const ends = [19, 39, 59, 75, 91, 111, 149];
-  const index = starts.findIndex((start, i) => frame >= start && frame <= ends[i]);
-  if (index < 0) return null;
-  const pop = spring({ frame: frame - starts[index], fps: FPS, config: { damping: 13, stiffness: 220 } });
-  const textOpacity = interpolate(frame, [starts[index], starts[index] + 3, ends[index] - 2, ends[index]], [0, 1, 1, 0.8], clamp);
+  const wordDuration = DURATION / STORY_WORDS.length;
+  const index = Math.min(Math.floor(frame / wordDuration), STORY_WORDS.length - 1);
+  const wordStart = Math.floor(index * wordDuration);
+  const wordEnd = Math.ceil((index + 1) * wordDuration);
+  const pop = spring({ frame: frame - wordStart, fps: FPS, config: { damping: 13, stiffness: 220 } });
+  const textOpacity = interpolate(frame, [wordStart, wordStart + 2, wordEnd - 2, wordEnd], [0, 1, 1, 0.85], clamp);
   return (
     <div
       style={{
@@ -331,7 +336,7 @@ const Caption: React.FC = () => {
         textAlign: "center",
         color: "#fff",
         fontFamily: "Arial Black, Impact, sans-serif",
-        fontSize: 88,
+        fontSize: STORY_WORDS[index].length > 13 ? 68 : 88,
         fontWeight: 900,
         letterSpacing: 2,
         opacity: textOpacity,
@@ -341,14 +346,14 @@ const Caption: React.FC = () => {
         textShadow: "0 8px 0 #10131a, 0 12px 24px rgba(0,0,0,.75)",
       }}
     >
-      {words[index]}
+      {STORY_WORDS[index].toUpperCase()}
     </div>
   );
 };
 
 const OddsideRedDoor: React.FC = () => {
   const frame = useCurrentFrame();
-  const shake = interpolate(frame, [112, 116, 121, 126], [0, -10, 8, 0], clamp);
+  const shake = interpolate(frame, [2100, 2110, 2120, 2130, 2140], [0, -10, 8, -5, 0], clamp);
   const progress = interpolate(frame, [0, DURATION - 1], [0, 100], clamp);
   return (
     <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#54bcf2", transform: `translateX(${shake}px)` }}>
@@ -389,3 +394,5 @@ export const RemotionRoot: React.FC = () => (
     height={HEIGHT}
   />
 );
+
+const STORY = `Every winter, our town closed every door before sunset. Not because of the snow. Because the red door at the end of the square would open whenever it heard a dog bark. My puppy, Button, had never barked. Until tonight. We were walking past the old stone houses when a bell rang once. Button stopped. A thin red string was tied to his blue collar, stretching up over the rooftops and disappearing into the clouds. Then he barked. The string snapped tight. Across the square, the giant festive door began to swing inward. Its wreath spun like an eye. Its panels split apart, growing rows of white teeth. Something inside tapped a golden baton against the floor. A skeleton conductor stepped into the doorway, taller than the houses, wearing a black coat and a crooked hat. Every time he raised the baton, a red thread pulled one house closer. I grabbed Button and ran. But the skeleton wasn't pulling the houses in. He was holding the door back. Behind him, a huge shadow tugged at all the strings. The conductor looked at me and pointed to the baton. Button understood. He leapt, caught the baton in his teeth, and broke it. The strings fell from the sky. The door snapped
