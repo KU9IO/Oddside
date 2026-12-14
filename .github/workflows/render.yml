@@ -16,9 +16,8 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx remotion render src/index.ts OddsideGiantHook out/oddside.mp4 --gl=swangle --concurrency=1 --timeout=120000 --frames=0-900
-       - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: oddside-video
           path: out/oddside.mp4
           if-no-files-found: error
-          
