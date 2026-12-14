@@ -68,9 +68,9 @@ const person = (p: any, shirt: string, hair: string, mood: string, x: number, z:
   const arms = [limb(-0.98, 2.65, 0.48, 1.3, skin), limb(0.98, 2.65, 0.48, 1.3, skin)];
   box(g, 1.4, 1.45, 0.75, shirt, 0, 1.98, 0);
   if (shirt !== '#141414') box(g, 1.42, 0.2, 0.77, '#ffffff', 0, 2.0, 0);
-  box(g, 1.1, 1.05, 1.0, skin, 0, 3.25, 0);
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), face(mood));
-  f.position.set(0, 3.22, 0.51);
+  add(g, new THREE.CylinderGeometry(0.6, 0.6, 1.05, 24), skin, 0, 3.25, 0);
+  const f = new THREE.Mesh(new THREE.CylinderGeometry(0.61, 0.61, 1, 24, 1, true, -0.8, 1.6), face(mood));
+  f.position.set(0, 3.22, 0);
   g.add(f);
   box(g, 1.24, 0.3, 1.14, hair, 0, 3.88, 0);
   box(g, 1.24, style === 1 ? 1.5 : 0.7, 0.25, hair, 0, style === 1 ? 3.1 : 3.5, -0.56);
@@ -92,19 +92,58 @@ const dress = (g: any) => {
   box(g, 0.3, 0.2, 0.05, ink, 0, 2.6, 0.43);
   box(g, 1.44, 0.16, 0.79, ink, 0, 1.33, 0);
   box(g, 0.2, 0.13, 0.05, '#8a8a90', 0, 1.33, 0.42);
-  [0.34, 0.5, 0.42, 0.58, 0.38, 0.52, 0.32].forEach((h, n) => { box(g, 0.19, h, 0.1, ink, -0.51 + n * 0.17, 3.86 - h / 2, 0.55).rotation.z = (n - 3) * 0.07; });
+  [0.34, 0.5, 0.42, 0.58, 0.38, 0.52, 0.32].forEach((h, n) => { box(g, 0.19, h, 0.1, ink, -0.51 + n * 0.17, 3.86 - h / 2, 0.66).rotation.z = (n - 3) * 0.07; });
   [-0.6, 0.6].forEach((x) => box(g, 0.14, 0.8, 0.8, ink, x, 3.45, -0.1));
   return g;
 };
 
-const house = (p: any, x: number, z: number, c: string, roof: string) => {
-  box(p, 5, 5, 4, c, x, 2.5, z);
-  add(p, new THREE.ConeGeometry(4.1, 2.6, 4), roof, x, 6.3, z).rotation.y = Math.PI / 4;
-  [-1.4, 1.4].forEach((dx) => {
-    box(p, 1.3, 1.3, 0.1, '#ffffff', x + dx, 3.6, z + 2.03);
-    box(p, 1, 1, 0.12, '#8fd3ff', x + dx, 3.6, z + 2.05);
+const house = (p: any, x: number, z: number, c: string, roof: string, turn = 0) => {
+  const h = new THREE.Group();
+  h.position.set(x, 0, z);
+  h.rotation.y = turn;
+  p.add(h);
+  box(h, 5.6, 0.4, 4.4, '#8d8a86', 0, 0.2, 0);
+  box(h, 5.2, 5, 4, c, 0, 2.9, 0);
+  for (let y = 1; y < 5.4; y += 0.55) box(h, 5.24, 0.05, 4.04, '#c9c2b8', 0, y, 0);
+  const tri = new THREE.Shape();
+  tri.moveTo(-3.1, 0); tri.lineTo(3.1, 0); tri.lineTo(0, 2.4);
+  add(h, new THREE.ExtrudeGeometry(tri, {depth: 4.6, bevelEnabled: false}), roof, 0, 5.4, -2.3);
+  box(h, 0.6, 1.8, 0.6, '#9b4a3a', 1.6, 7, -0.8);
+  box(h, 0.9, 0.9, 0.1, '#ffffff', 0, 6.2, 2.32);
+  [[-1.6, 4.1], [1.6, 4.1], [-1.6, 1.9], [1.6, 1.9]].forEach(([wx, wy]) => {
+    box(h, 1.3, 1.3, 0.1, '#ffffff', wx, wy, 2.04);
+    box(h, 1.05, 1.05, 0.12, '#ffd98a', wx, wy, 2.06);
+    box(h, 0.08, 1.05, 0.14, '#ffffff', wx, wy, 2.07);
+    box(h, 1.05, 0.08, 0.14, '#ffffff', wx, wy, 2.07);
+    [-0.85, 0.85].forEach((d) => box(h, 0.3, 1.3, 0.12, roof, wx + d, wy, 2.06));
+    box(h, 1.4, 0.25, 0.4, '#6b3f2a', wx, wy - 0.8, 2.2);
+    [-0.4, 0, 0.4].forEach((d) => ball(h, 0.17, '#ff6f91', wx + d, wy - 0.62, 2.25));
   });
-  box(p, 1.2, 2, 0.12, '#6b3f2a', x, 1, z + 2.05);
+  box(h, 1.2, 2.3, 0.14, '#6b3f2a', 0, 1.5, 2.06);
+  ball(h, 0.09, '#ffd23f', 0.35, 1.5, 2.18);
+  box(h, 2.2, 0.2, 1.3, roof, 0, 2.9, 2.6);
+  [-0.95, 0.95].forEach((d) => box(h, 0.14, 2.5, 0.14, '#ffffff', d, 1.6, 3.1));
+  for (let fx = -2.8; fx <= 2.8; fx += 0.45) if (Math.abs(fx) > 0.9) box(h, 0.16, 0.9, 0.1, '#ffffff', fx, 0.45, 3.6);
+};
+
+const tree = (p: any, x: number, z: number) => {
+  box(p, 0.6, 3, 0.6, '#7a4e2d', x, 1.5, z);
+  [[0, 4, 0, 2.4], [-0.9, 3.4, 0.4, 1.5], [0.9, 3.6, -0.3, 1.5], [0, 5.2, 0, 1.4]].forEach(([dx, y, dz, w]) => box(p, w, w, w, '#3f9b4f', x + dx, y, z + dz));
+};
+
+const street = (p: any, night: boolean) => {
+  [-5.6, 5.6].forEach((x) => box(p, 2.8, 0.2, 80, '#cfc8bd', x, 0.1, 0));
+  for (let z = -30; z < 25; z += 4) box(p, 0.25, 0.02, 2, '#ffd23f', 0, 0.12, z);
+  [-7, 7].forEach((x) => [3, -11].forEach((z) => {
+    tree(p, x * 1.05, z);
+    box(p, 0.18, 4.5, 0.18, '#2c2f3a', x * 0.62, 2.25, z - 3);
+    ball(p, 0.35, night ? '#fff3b0' : '#e8e8e8', x * 0.62, 4.7, z - 3);
+  }));
+  ([['#d9443f', -3, -13], ['#3b7bd4', 3, -19]] as const).forEach(([c, x, z]) => {
+    box(p, 2.2, 0.9, 3.8, c, x, 0.9, z);
+    box(p, 2, 0.8, 2, '#bfe6ff', x, 1.75, z - 0.2);
+    [-1.1, 1.1].forEach((dx) => [-1.2, 1.2].forEach((dz) => box(p, 0.35, 0.8, 0.8, '#1c1c1c', x + dx, 0.45, z + dz)));
+  });
 };
 
 const build = (i: number) => {
@@ -125,7 +164,8 @@ const build = (i: number) => {
     [-6, 6].forEach((x) => box(sc, 4, 4, 0.2, '#dff4ff', x, 9, -13.4));
   } else {
     box(sc, 8, 0.1, 80, '#9a9aa6', 0, 0.05, 0);
-    ['#e8615a', '#4aa3df', '#f2b63d', '#8e6fd1', '#4cc08a', '#ef7fb0'].forEach((c, n) => house(sc, n % 2 ? 10 : -10, -4 - Math.floor(n / 2) * 7, c, '#8c2f39'));
+    ['#e8615a', '#4aa3df', '#f2b63d', '#8e6fd1', '#4cc08a', '#ef7fb0'].forEach((c, n) => house(sc, n % 2 ? 11 : -11, 1 - Math.floor(n / 2) * 7, c, ['#8c2f39', '#3d4a6b', '#4e6b3a'][n % 3], n % 2 ? -Math.PI / 2 : Math.PI / 2));
+    street(sc, night);
     for (let n = 0; n < 8; n++) ball(sc, 3.5 + (n % 3), night ? '#23443a' : '#4d9a55', -28 + n * 8, 0, -34);
   }
   const me = dress(person(sc, '#141414', '#0d0d0d', i === 9 || i === 10 ? 'h-shock' : i === 11 ? 'h-happy' : 'h-flat', 0, 4, 1, 0, '#e8d3ae'));
@@ -149,9 +189,17 @@ const build = (i: number) => {
   if (i === 4) for (let n = 0; n < 30; n++) box(sc, 0.35, 0.35, 0.35, '#e8b25a', ((n * 37) % 11) - 5, 0.2, ((n * 17) % 9) - 2);
   if (i === 6) for (let n = 0; n < 8; n++) box(sc, 1.6, 1.2, 1.4, '#b98b5a', -6 + (n % 4) * 1.4, 0.6 + Math.floor(n / 4) * 1.2, -1);
   if (i >= 8 && i <= 10) house(sc, 0, -3, '#f4efe2', '#2b59c3');
+  if (i === 1 || i === 6) {
+    box(sc, 4, 0.8, 6, '#6b3f2a', 8, 0.4, -6);
+    box(sc, 3.8, 0.5, 4.5, '#d9443f', 8, 1, -5.3);
+    box(sc, 3, 0.4, 1.2, '#ffffff', 8, 1.3, -8);
+    box(sc, 10, 0.05, 8, '#c05a8a', 0, 0.02, 2);
+  }
   if (i === 8) crowd.forEach((c) => ball(c, 0.3, '#ffcc33', 1.2, 2.6, 0.5));
   return {sc, me, crowd, giant, drops};
 };
+
+const indoor = (i: number) => i === 1 || i === 4 || i === 6;
 
 const Video = () => {
   const frame = useCurrentFrame();
@@ -171,17 +219,46 @@ const Video = () => {
     if (world.current?.i !== i) world.current = {i, ...build(i)};
     const {sc, me, crowd, giant, drops} = world.current;
     const t = f / LINE;
-    const swing = Math.sin(f / 5);
-    [me, ...crowd].forEach((c: any, n: number) => {
-      c.position.y = Math.abs(Math.sin(f / 9 + n)) * (i === 9 ? 0.6 : 0.12);
-      c.userData.arms[0].rotation.x = swing * 0.3;
-      c.userData.arms[1].rotation.z = i === 11 || (i === 0 && n) ? 2.6 + swing * 0.3 : 0;
+    const walk = (c: any, x0: number, z0: number, x1: number, z1: number, p: number, face = 0) => {
+      const m = Math.min(1, Math.max(0, p));
+      const moving = m > 0 && m < 1;
+      const step = moving ? Math.sin(f / 4 + x0) * 0.7 : 0;
+      c.position.set(x0 + (x1 - x0) * m, moving ? Math.abs(step) * 0.15 : 0, z0 + (z1 - z0) * m);
+      c.rotation.y = moving ? Math.atan2(x1 - x0, z1 - z0) : face;
+      c.userData.legs[0].rotation.x = step;
+      c.userData.legs[1].rotation.x = -step;
+      c.userData.arms[0].rotation.x = -step;
+      c.userData.arms[1].rotation.set(step, 0, 0);
+    };
+    walk(me, 0, i === 0 ? -5 : 4, i === 7 ? 3 : 0, i === 7 ? 9 : 4, i === 0 ? t * 3.5 : i === 7 ? (t - 0.6) * 2.5 : 0);
+    if (i === 11) me.userData.arms[1].rotation.z = 2.6 + Math.sin(f / 5) * 0.3;
+    if (i === 6) me.userData.arms.forEach((a: any) => (a.rotation.x = -1.4 + Math.sin(f / 7) * 0.4));
+    crowd.forEach((c: any, n: number) => {
+      const side = n % 2 ? 1 : -1;
+      const row = Math.floor(n / 2);
+      if (i === 4) {
+        walk(c, side * 4, -0.8 + row * 2.6, side * 4, 0, 0);
+        c.position.y = 0.3;
+        c.userData.legs.forEach((l: any) => (l.rotation.x = -Math.PI / 2));
+        c.userData.arms[1].rotation.x = -1.3 + Math.sin(f / 6 + n) * 0.6;
+      } else if (i === 1 || i === 5) walk(c, side * 11, row * 2, side * (2.8 + row), 2 - row, t * 2.5 - n * 0.15, -side * 0.9);
+      else if (i === 8) walk(c, side * (2 + row), 24 + row, side * (2 + row * 0.8), 8 - row, t * 1.3, Math.PI);
+      else if (i === 9) walk(c, side * (1.5 + row), -1, side * (6 + row), 14 + row, t * 1.6 - n * 0.05);
+      else if (i === 10) walk(c, side * (2.5 + row), 6 - row, side * (3 + row), 9 - row, t * 2, Math.PI);
+      else if (i === 11) {
+        walk(c, side * (3 + row), 1 - row, 0, 0, 0, -side * 0.5);
+        c.userData.arms[1].rotation.z = 2.6 + Math.sin(f / 5 + n) * 0.4;
+      } else walk(c, side * 5.6, side * (10 + row * 3), side * 5.6, -side * (10 - row * 3), t + row * 0.12);
     });
-    if (i === 8) crowd.forEach((c: any, n: number) => (c.position.z = 16 - Math.floor(n / 2) * 2 - t * 8));
     if (giant) {
       giant.userData.arms[0].rotation.x = -0.5 + Math.sin(f / 15) * 0.6;
       giant.userData.arms[1].rotation.z = 0.4 + Math.sin(f / 20) * 0.3;
       giant.position.y = i === 10 ? -17 * Math.max(0, 1 - t * 1.6) : i === 1 ? -9 * Math.max(0, 1 - t * 2) : Math.abs(Math.sin(f / 18)) * 0.5;
+      giant.position.x = indoor(i) ? 2 : 1.5 + ([0, 3, 5].includes(i) ? Math.max(0, 1 - t * 2) * 14 : 0);
+      const g = giant.userData.legs;
+      const gs = [0, 3, 5].includes(i) && t < 0.5 ? Math.sin(f / 9) * 0.5 : 0;
+      g[0].rotation.x = gs;
+      g[1].rotation.x = -gs;
       giant.rotation.x = i === 7 ? -Math.max(0, t - 0.55) * 3.4 : 0;
     }
     drops.forEach((d: any, n: number) => (d.position.y = 12 - ((f / 5 + n * 0.5) % 12)));
@@ -205,6 +282,7 @@ const Video = () => {
     <AbsoluteFill>
       <canvas ref={canvas} style={{width: '100%', height: '100%'}} />
       <div style={{position: 'absolute', top: 1280, width: '100%', textAlign: 'center', font: '900 100px Arial, sans-serif', color: '#fff', textShadow: '0 6px 0 #000, 0 0 16px #000'}}>{word}</div>
+      <AbsoluteFill style={{background: 'radial-gradient(circle, transparent 55%, rgba(0,0,0,0.45))'}} />
       {HAS_VOICE && <Audio src={staticFile('voice.mp3')} />}
     </AbsoluteFill>
   );
