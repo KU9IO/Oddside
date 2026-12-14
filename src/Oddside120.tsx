@@ -146,6 +146,41 @@ const street = (p: any, night: boolean) => {
   });
 };
 
+// Hidden clue: a picture of a sleeping hill
+const clue = (p: any, x: number, y: number, z: number) => {
+  box(p, 2.4, 1.9, 0.1, '#6b3f2a', x, y, z);
+  box(p, 2.1, 1.6, 0.12, '#fff6e0', x, y, z + 0.01);
+  add(p, new THREE.SphereGeometry(0.75, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#4d9a55', x, y - 0.5, z);
+  [-0.25, 0.25].forEach((d) => box(p, 0.28, 0.06, 0.05, '#161616', x + d, y - 0.15, z + 0.77));
+};
+
+const details = (sc: any, i: number) => {
+  if (i === 1 || i === 4 || i === 6) {
+    add(sc, new THREE.CylinderGeometry(1.1, 1.1, 0.2, 24), '#ffffff', 0, 12.5, -13.4).rotation.x = Math.PI / 2;
+    box(sc, 0.12, 0.8, 0.05, '#161616', 0, 12.8, -13.25);
+    box(sc, 0.6, 0.12, 0.05, '#161616', 0.25, 12.5, -13.25);
+    box(sc, 4, 7, 1, '#7a4e2d', -9.5, 3.5, -12.8);
+    for (let n = 0; n < 30; n++) box(sc, 0.45, 1.1 + (n % 3) * 0.2, 0.5, ['#d9443f', '#3b7bd4', '#f2b63d', '#4cc08a'][n % 4], -11 + (n % 6) * 0.6, 1 + Math.floor(n / 6) * 1.3, -12.2);
+    [-2.5, 0.5, 3.5].forEach((x) => clue(sc, x, 8, -13.4));
+    box(sc, 0.08, 6, 0.08, '#2c2f3a', 0, 14, 0);
+    add(sc, new THREE.ConeGeometry(1.6, 1.2, 20, 1, true), '#3f7d5a', 0, 10.6, 0);
+    const lamp = new THREE.PointLight('#ffd38a', 0.7, 30);
+    lamp.position.set(0, 10, 0);
+    sc.add(lamp);
+    return;
+  }
+  for (let n = 0; n < 7; n++) [0, 1, 2].forEach((k) => ball(sc, 2 - k * 0.4, '#ffffff', -30 + n * 10 + k * 2, 24 + (n % 3) * 3, -45));
+  [-4.6, 4.6].forEach((x) => {
+    add(sc, new THREE.CylinderGeometry(0.28, 0.34, 1, 12), '#d9443f', x, 0.7, 9);
+    ball(sc, 0.3, '#d9443f', x, 1.25, 9);
+  });
+  for (let x = -3.5; x <= 3.5; x += 1) box(sc, 0.55, 0.03, 2.6, '#f4f4f4', x, 0.13, -6);
+  box(sc, 0.25, 7, 0.25, '#2c2f3a', 4.5, 3.5, -7.5);
+  box(sc, 0.9, 2.4, 0.8, '#2c2f3a', 4.5, 7.6, -7.5);
+  ['#ff4a3d', '#ffc53d', '#3dff7a'].forEach((c, n) => ball(sc, 0.3, c, 4.5, 8.3 - n * 0.7, -7.1));
+  if (i >= 8) clue(sc, -1.7, 4.3, -0.9);
+};
+
 const build = (i: number) => {
   const sc = new THREE.Scene();
   const night = i >= 8 && i <= 10;
@@ -153,7 +188,17 @@ const build = (i: number) => {
   sc.background = new THREE.Color(night ? '#1b2250' : i === 11 ? '#ff9e7a' : '#79c7ff');
   sc.add(new THREE.HemisphereLight(night ? '#8898ff' : '#ffffff', '#556644', night ? 0.7 : 0.9));
   const sun = new THREE.DirectionalLight(night ? '#aab8ff' : '#fff2d0', 0.7);
-  sun.position.set(10, 25, 15);
+  const golden = i === 5 || i === 7 || i === 11;
+  sun.position.set(golden ? 22 : 10, golden ? 11 : 25, golden ? 10 : 15);
+  if (golden) sun.color.set('#ffa94d');
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0005;
+  mat('#ffd98a').emissive.set(night ? '#d98c2b' : '#000000');
+  if (night) {
+    const glow = new THREE.PointLight('#a35cff', 1.2, 45);
+    glow.position.set(0, 9, -8);
+    sc.add(glow);
+  }
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {left: -25, right: 25, top: 30, bottom: -10});
   sc.add(sun);
@@ -196,7 +241,9 @@ const build = (i: number) => {
     box(sc, 10, 0.05, 8, '#c05a8a', 0, 0.02, 2);
   }
   if (i === 8) crowd.forEach((c) => ball(c, 0.3, '#ffcc33', 1.2, 2.6, 0.5));
-  return {sc, me, crowd, giant, drops};
+  details(sc, i);
+  const extras = i === 0 ? [-17, 17].map((x, n) => person(sc, n ? '#4aa3df' : '#8e6fd1', '#3b2a20', 'happy', x, -8 - n * 10, 3.6, n)) : [];
+  return {sc, me, crowd, giant, drops, extras, sun};
 };
 
 const indoor = (i: number) => i === 1 || i === 4 || i === 6;
@@ -215,9 +262,10 @@ const Video = () => {
       r.current.setPixelRatio(0.75);
       r.current.setSize(1080, 1920, false);
       r.current.shadowMap.enabled = true;
+      r.current.shadowMap.type = THREE.PCFSoftShadowMap;
     }
     if (world.current?.i !== i) world.current = {i, ...build(i)};
-    const {sc, me, crowd, giant, drops} = world.current;
+    const {sc, me, crowd, giant, drops, extras, sun} = world.current;
     const t = f / LINE;
     const walk = (c: any, x0: number, z0: number, x1: number, z1: number, p: number, face = 0) => {
       const m = Math.min(1, Math.max(0, p));
@@ -262,14 +310,24 @@ const Video = () => {
       giant.rotation.x = i === 7 ? -Math.max(0, t - 0.55) * 3.4 : 0;
     }
     drops.forEach((d: any, n: number) => (d.position.y = 12 - ((f / 5 + n * 0.5) % 12)));
-    const shot = Math.floor(f / 100);
-    const k = (f % 100) / 100;
+    extras.forEach((g: any, n: number) => {
+      g.position.z = -16 + t * 14 + n * 4;
+      g.userData.legs[0].rotation.x = Math.sin(f / 10 + n) * 0.5;
+      g.userData.legs[1].rotation.x = -Math.sin(f / 10 + n) * 0.5;
+    });
+    sun.intensity = i === 9 && t > 0.6 ? 0.1 : 0.75;
+    const shot = Math.floor(f / 60);
+    const k = (f % 60) / 60;
     const cam = new THREE.PerspectiveCamera(55, 9 / 16, 0.1, 200);
-    const [pos, look] = [
-      [[8 - k * 3, 9, 24 - k * 2], [0, 5, -3]],
-      [[1.5 - k, 3.5, 11.5 - k], [0, 2.9, 4]],
-      [[-4 + k * 3, 1.2, 17], [1, 8, -8]],
-    ][i === 11 ? 2 - shot : shot];
+    const shots = [
+      [[8 - k * 2, 9, 24 - k * 2], [0, 5, -3]],
+      [[0.8 - k * 0.5, 3.4, 10.5 - k], [0, 3, 4]],
+      [[-4 + k * 2, 1.2, 17], [1, 8, -8]],
+      [[1.7, 4.4, 8.5 - k], [1, 5, -9]],
+      [[-5 + k * 2, 3.2, 11], [0, 3, 1]],
+    ];
+    if (i === 0) shots[0] = [[0, 30 - k * 3, 38 - k * 5], [0, 2, -8]];
+    const [pos, look] = shots[i === 11 ? 4 - shot : shot];
     const q = i === 9 || i === 10 ? Math.sin(f * 2.1) * 0.15 : 0;
     cam.position.set(pos[0] + q, pos[1] + q, pos[2]);
     cam.lookAt(look[0], look[1], look[2]);
@@ -277,12 +335,14 @@ const Video = () => {
   }, [frame]);
 
   const words = lines[i].split(' ');
+  const flash = i === 11 ? Math.max(0, 1 - Math.abs(f - 225) / 20) : 0;
   const word = words[Math.min(words.length - 1, Math.floor(f / (240 / words.length)))];
   return (
     <AbsoluteFill>
-      <canvas ref={canvas} style={{width: '100%', height: '100%'}} />
-      <div style={{position: 'absolute', top: 1280, width: '100%', textAlign: 'center', font: '900 100px Arial, sans-serif', color: '#fff', textShadow: '0 6px 0 #000, 0 0 16px #000'}}>{word}</div>
+      <canvas ref={canvas} style={{width: '100%', height: '100%', filter: 'saturate(1.2) contrast(1.05)'}} />
+      <div style={{position: 'absolute', top: 1280, width: '100%', textAlign: 'center', font: '900 100px Arial, sans-serif', color: '#fff', WebkitTextStroke: '10px #000', paintOrder: 'stroke fill', textShadow: '0 6px 8px #0008'}}>{word}</div>
       <AbsoluteFill style={{background: 'radial-gradient(circle, transparent 55%, rgba(0,0,0,0.45))'}} />
+      <AbsoluteFill style={{background: '#fff', opacity: flash}} />
       {HAS_VOICE && <Audio src={staticFile('voice.mp3')} />}
     </AbsoluteFill>
   );
@@ -291,4 +351,4 @@ const Video = () => {
 export const Root = () => (
   <Composition id="OddsideGiantHook" component={Video} durationInFrames={lines.length * LINE} fps={30} width={1080} height={1920} />
 );
-  
+    
